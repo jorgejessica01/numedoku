@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NumeDoku — Lógica & Matemática</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --gold: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px;
+      gap: 16px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 560px;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      background: var(--panel);
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      max-width: 560px;
+      width: 100%;
+    }
+
+    select, button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 520px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .stats strong {
+      color: var(--text);
+    }
+
+    .board-wrapper {
+      position: relative;
+      background: var(--panel);
+      padding: 10px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    #board {
+      display: grid;
+      gap: 0;
+      border: 2px solid #0f172a;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .cell {
+      width: clamp(54px, 13vw, 76px);
+      height: clamp(54px, 13vw, 76px);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 1px solid rgba(15, 23, 42, 0.28);
+      transition: filter 0.12s ease, transform 0.08s ease;
+    }
+
+    .cell:hover {
+      filter: brightness(1.07);
+    }
+
+    .cell:active {
+      transform: scale(0.96);
+    }
+
+    .clue {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.82);
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 5px;
+      letter-spacing: -0.2px;
+      pointer-events: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    .cell-number {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #0f172a;
+      opacity: 0.88;
+      transition: all 0.15s ease;
+    }
+
+    .cell.mark-x .cell-number {
+      opacity: 0.25;
+    }
+
+    .x-overlay {
+      position: absolute;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: rgba(15, 23, 42, 0.65);
+      pointer-events: none;
+    }
+
+    .crown-badge {
+      position: absolute;
+      inset: 6px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: var(--gold);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      border: 2px solid var(--gold);
+      animation: pop 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .crown-badge span.icon {
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .crown-badge span.val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .cell.conflict .crown-badge {
+      background: #7f1d1d;
+      border-color: var(--danger);
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.5); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .rules-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      max-width: 560px;
+      width: 100%;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .rules-card strong {
+      color: var(--text);
+    }
+
+    .rules-card ul {
+      margin-left: 18px;
+      margin-top: 6px;
+    }
+
+    #win-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    #win-modal.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--panel);
+      border: 2px solid var(--success);
+      border-radius: 18px;
+      padding: 28px;
+      text-align: center;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box h2 {
+      color: var(--success);
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+    }
+
+    .modal-box p {
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .modal-box button {
+      background: var(--success);
+      color: #064e3b;
+      border: none;
+      padding: 10px 20px;
+      font-size: 1rem;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>👑 NumeDoku</h1>
+    <p class="subtitle">Dedução espacial estilo Meowdoku + equações e propriedades matemáticas</p>
+  </header>
+
+  <div class="toolbar">
+    <select id="size-select" title="Tamanho do tabuleiro">
+      <option value="5">5×5 (Fácil)</option>
+      <option value="6" selected>6×6 (Médio)</option>
+      <option value="7">7×7 (Difícil)</option>
+    </select>
+    <button id="new-game-btn">🔄 Novo Jogo</button>
+    <button id="undo-btn">↩️ Desfazer</button>
+    <button id="hint-btn">💡 Dica</button>
+    <button id="autox-btn" class="active" title="Marca X automaticamente ao colocar uma coroa">⚡ Auto-X: ON</button>
+  </div>
+
+  <div class="stats">
+    <span>Coroas: <strong id="crown-count">0 / 6</strong></span>
+    <span>Tempo: <strong id="timer">00:00</strong></span>
+    <span>Recorde: <strong id="best-time">--:--</strong></span>
+  </div>
+
+  <div class="board-wrapper">
+    <div id="board"></div>
+  </div>
+
+  <div class="rules-card">
+    <strong>Como jogar (1º clique = X · 2º clique = Coroa 👑 · 3º clique = Limpar):</strong>
+    <ul>
+      <li><strong>Regra das Regiões:</strong> Coloque <strong>1 coroa</strong> por região colorida, linha e coluna.</li>
+      <li><strong>Sem encostar:</strong> Coroas não podem tocar umas nas outras (nem na diagonal).</li>
+      <li><strong>Regra Matemática:</strong> O número sob a coroa deve resolver a pista no canto da região!</li>
+    </ul>
+  </div>
+
+  <div id="win-modal">
+    <div class="modal-box">
+      <h2>🎉 Tabuleiro Resolvido!</h2>
+      <p id="win-stats">Você completou o desafio em 00:00!</p>
+      <button id="play-again-btn">Jogar Próximo Desafio</button>
+    </div>
+  </div>
+
+  <script>
+    const REGION_COLORS = [
+      '#fca5a5', '#fdba74', '#fde047', '#86efac',
+      '#67e8f9', '#93c5fd', '#c4b5fd', '#f0abfc'
+    ];
+
+    const PRIMES = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]);
+
+    let N = 6;
+    let regions = [];      // N x N region ID
+    let numbers = [];      // N x N number
+    let solution = [];     // array of col index per row
+    let clues = [];        // clue string per region
+    let state = [];        // 0 = empty, 1 = X, 2 = crown
+    let history = [];
+    let autoX = true;
+    let seconds = 0;
+    let timerInterval = null;
+    let gameWon = false;
+
+    const boardEl = document.getElementById('board');
+    const sizeSelect = document.getElementById('size-select');
+    const crownCountEl = document.getElementById('crown-count');
+    const timerEl = document.getElementById('timer');
+    const bestTimeEl = document.getElementById('best-time');
+    const winModal = document.getElementById('win-modal');
+
+    // Audio feedback via Web Audio API
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type = 'sine', duration = 0.08) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateBestDisplay() {
+      const best = localStorage.getItem(`numedoku_best_${N}`);
+      bestTimeEl.textContent = best ? formatTime(Number(best)) : '--:--';
+    }
+
+    // Generate valid non-adjacent queen placement
+    function generateQueens(n) {
+      const cols = Array.from({ length: n }, (_, i) => i);
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      const board = new Array(n).fill(-1);
+      function backtrack(row) {
+        if (row === n) return true;
+        const choices = shuffle([...cols]);
+        for (const col of choices) {
+          let valid = true;
+          for (let r = 0; r < row; r++) {
+            const c = board[r];
+            if (c === col || (Math.abs(r - row) <= 1 && Math.abs(c - col) <= 1)) {
+              valid = false;
+              break;
+            }
+          }
+          if (valid) {
+            board[row] = col;
+            if (backtrack(row + 1)) return true;
+            board[row] = -1;
+          }
+        }
+        return false;
+      }
+      backtrack(0);
+      return board;
+    }
+
+    // Grow N contiguous regions seeded from each queen
+    function generateRegions(n, queens) {
+      const grid = Array.from({ length: n }, () => Array(n).fill(-1));
+      const frontiers = [];
+
+      for (let r = 0; r < n; r++) {
+        const c = queens[r];
+        grid[r][c] = r;
+        frontiers.push([[r, c]]);
+      }
+
+      let unassigned = n * n - n;
+      const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
+
+      while (unassigned > 0) {
+        let progressed = false;
+        const order = Array.from({ length: n }, (_, i) => i).sort(() => Math.random() - 0.5);
+
+        for (const reg of order) {
+          const candidates = [];
+          for (const [r, c] of frontiers[reg]) {
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < n && nc >= 0 && nc < n && grid[nr][nc] === -1) {
+                candidates.push([nr, nc]);
+              }
+            }
+          }
+          if (candidates.length > 0) {
+            const [nr, nc] = candidates[Math.floor(Math.random() * candidates.length)];
+            grid[nr][nc] = reg;
+            frontiers[reg].push([nr, nc]);
+            unassigned--;
+            progressed = true;
+          }
+        }
+        if (!progressed) break;
+      }
+      return grid;
+    }
+
+    // Generate math clue for target value x and distractor values for other cells in region
+    function buildMathRegion(regId, targetVal, cellCount) {
+      const types = ['linear', 'sqrt', 'power', 'prime', 'mult'];
+      const chosenType = types[Math.floor(Math.random() * types.length)];
+      let clueText = '';
+      let predicate = (v) => v === targetVal;
+
+      if (chosenType === 'linear') {
+        const a = Math.floor(Math.random() * 3) + 2; // 2..4
+        const b = Math.floor(Math.random() * 9) + 1;
+        const res = a * targetVal + b;
+        clueText = `${a}x+${b}=${res}`;
+        predicate = (v) => a * v + b === res;
+      } else if (chosenType === 'sqrt' && targetVal <= 12) {
+        clueText = `√${targetVal * targetVal}`;
+        predicate = (v) => v === targetVal;
+      } else if (chosenType === 'power' && [2, 3, 4, 5, 8, 9, 16, 25, 27].includes(targetVal)) {
+        const map = { 2: '2¹', 3: '3¹', 4: '2²', 5: '5¹', 8: '2³', 9: '3²', 16: '4²', 25: '5²', 27: '3³' };
+        clueText = map[targetVal];
+        predicate = (v) => v === targetVal;
+      } else if (chosenType === 'prime' && PRIMES.has(targetVal)) {
+        clueText = 'Primo';
+        predicate = (v) => PRIMES.has(v);
+      } else if (chosenType === 'mult' && targetVal >= 4 && targetVal % 4 === 0) {
+        clueText = 'Múlt.4';
+        predicate = (v) => v % 4 === 0;
+      } else {
+        const sub = Math.floor(Math.random() * 5) + 2;
+        clueText = `x-${sub}=${targetVal - sub}`;
+        predicate = (v) => v === targetVal;
+      }
+
+      const distractors = [];
+      while (distractors.length < cellCount - 1) {
+        const cand = Math.floor(Math.random() * 25) + 2;
+        if (!predicate(cand) && !distractors.includes(cand)) {
+          distractors.push(cand);
+        }
+      }
+      return { clueText, distractors };
+    }
+
+    function initGame() {
+      N = Number(sizeSelect.value);
+      gameWon = false;
+      winModal.classList.remove('show');
+      history = [];
+      seconds = 0;
+      timerEl.textContent = '00:00';
+      updateBestDisplay();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!gameWon) {
+          seconds++;
+          timerEl.textContent = formatTime(seconds);
+        }
+      }, 1000);
+
+      solution = generateQueens(N);
+      regions = generateRegions(N, solution);
+      numbers = Array.from({ length: N }, () => Array(N).fill(0));
+      state = Array.from({ length: N }, () => Array(N).fill(0));
+      clues = new Array(N).fill('');
+
+      // Assign numbers & math clues per region
+      for (let reg = 0; reg < N; reg++) {
+        const queenRow = reg;
+        const queenCol = solution[reg];
+        const regCells = [];
+
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (regions[r][c] === reg && !(r === queenRow && c === queenCol)) {
+              regCells.push([r, c]);
+            }
+          }
+        }
+
+        const candidateTargets = [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 16, 17, 19, 20, 23, 25];
+        const targetVal = candidateTargets[Math.floor(Math.random() * candidateTargets.length)];
+        const { clueText, distractors } = buildMathRegion(reg, targetVal, regCells.length + 1);
+
+        clues[reg] = clueText;
+        numbers[queenRow][queenCol] = targetVal;
+        regCells.forEach(([r, c], idx) => {
+          numbers[r][c] = distractors[idx];
+        });
+      }
+
+      renderBoard();
+    }
+
+    function getConflicts() {
+      const crowns = [];
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (state[r][c] === 2) crowns.push([r, c]);
+        }
+      }
+
+      const conflictSet = new Set();
+      for (let i = 0; i < crowns.length; i++) {
+        const [r1, c1] = crowns[i];
+        // Check if number matches solution target (optional feedback if wrong math value)
+        for (let j = i + 1; j < crowns.length; j++) {
+          const [r2, c2] = crowns[j];
+          const sameRow = r1 === r2;
+          const sameCol = c1 === c2;
+          const sameReg = regions[r1][c1] === regions[r2][c2];
+          const adjacent = Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1;
+
+          if (sameRow || sameCol || sameReg || adjacent) {
+            conflictSet.add(`${r1},${c1}`);
+            conflictSet.add(`${r2},${c2}`);
+          }
+        }
+      }
+      return { crowns, conflictSet };
+    }
+
+    function applyAutoX(r, c) {
+      if (!autoX) return;
+      const reg = regions[r][c];
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          if (i === r && j === c) continue;
+          const blocked =
+            i === r ||
+            j === c ||
+            regions[i][j] === reg ||
+            (Math.abs(i - r) <= 1 && Math.abs(j - c) <= 1);
+          if (blocked && state[i][j] === 0) {
+            state[i][j] = 1;
+          }
+        }
+      }
+    }
+
+    function handleCellClick(r, c) {
+      if (gameWon) return;
+      history.push(state.map(row => [...row]));
+
+      state[r][c] = (state[r][c] + 1) % 3;
+      if (state[r][c] === 1) {
+        playTone(320, 'triangle', 0.05);
+      } else if (state[r][c] === 2) {
+        playTone(580, 'sine', 0.1);
+        applyAutoX(r, c);
+      } else {
+        playTone(220, 'sine', 0.05);
+      }
+
+      renderBoard();
+      checkWin();
+    }
+
+    function checkWin() {
+      const { crowns, conflictSet } = getConflicts();
+      if (crowns.length !== N || conflictSet.size > 0) return;
+
+      // Verify every crown satisfies the region math condition (matches target number)
+      for (const [r, c] of crowns) {
+        const reg = regions[r][c];
+        const targetVal = numbers[reg][solution[reg]];
+        if (numbers[r][c] !== targetVal) return;
+      }
+
+      gameWon = true;
+      clearInterval(timerInterval);
+      playTone(523.25, 'sine', 0.12);
+      setTimeout(() => playTone(659.25, 'sine', 0.12), 110);
+      setTimeout(() => playTone(783.99, 'sine', 0.25), 220);
+
+      const bestKey = `numedoku_best_${N}`;
+      const prevBest = localStorage.getItem(bestKey);
+      if (!prevBest || seconds < Number(prevBest)) {
+        localStorage.setItem(bestKey, String(seconds));
+        updateBestDisplay();
+      }
+
+      document.getElementById('win-stats').textContent =
+        `Você resolveu o tabuleiro ${N}×${N} em ${formatTime(seconds)}!`;
+      winModal.classList.add('show');
+    }
+
+    function renderBoard() {
+      boardEl.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+      boardEl.innerHTML = '';
+
+      const { crowns, conflictSet } = getConflicts();
+      crownCountEl.textContent = `${crowns.length} / ${N}`;
+
+      // Find top-left cell of each region to display the math clue
+      const clueAnchor = new Set();
+      const seenRegions = new Set();
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const reg = regions[r][c];
+          if (!seenRegions.has(reg)) {
+            seenRegions.add(reg);
+            clueAnchor.add(`${r},${c}`);
+          }
+        }
+      }
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          const reg = regions[r][c];
+          cell.style.backgroundColor = REGION_COLORS[reg % REGION_COLORS.length];
+
+          // Thick borders between different colored regions
+          if (r === 0 || regions[r - 1][c] !== reg) cell.style.borderTop = '2.5px solid #0f172a';
+          if (r === N - 1 || regions[r + 1][c] !== reg) cell.style.borderBottom = '2.5px solid #0f172a';
+          if (c === 0 || regions[r][c - 1] !== reg) cell.style.borderLeft = '2.5px solid #0f172a';
+          if (c === N - 1 || regions[r][c + 1] !== reg) cell.style.borderRight = '2.5px solid #0f172a';
+
+          if (clueAnchor.has(`${r},${c}`)) {
+            const clueSpan = document.createElement('span');
+            clueSpan.className = 'clue';
+            clueSpan.textContent = clues[reg];
+            cell.appendChild(clueSpan);
+          }
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'cell-number';
+          numSpan.textContent = numbers[r][c];
+          cell.appendChild(numSpan);
+
+          if (state[r][c] === 1) {
+            cell.classList.add('mark-x');
+            const xSpan = document.createElement('span');
+            xSpan.className = 'x-overlay';
+            xSpan.textContent = '✕';
+            cell.appendChild(xSpan);
+          } else if (state[r][c] === 2) {
+            if (conflictSet.has(`${r},${c}`)) cell.classList.add('conflict');
+            const badge = document.createElement('div');
+            badge.className = 'crown-badge';
+            badge.innerHTML = `<span class="icon">👑</span><span class="val">${numbers[r][c]}</span>`;
+            cell.appendChild(badge);
+          }
+
+          cell.addEventListener('click', () => handleCellClick(r, c));
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    document.getElementById('new-game-btn').addEventListener('click', initGame);
+    document.getElementById('play-again-btn').addEventListener('click', initGame);
+    sizeSelect.addEventListener('change', initGame);
+
+    document.getElementById('undo-btn').addEventListener('click', () => {
+      if (history.length > 0 && !gameWon) {
+        state = history.pop();
+        renderBoard();
+      }
+    });
+
+    document.getElementById('autox-btn').addEventListener('click', (e) => {
+      autoX = !autoX;
+      e.target.textContent = `⚡ Auto-X: ${autoX ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', autoX);
+    });
+
+    document.getElementById('hint-btn').addEventListener('click', () => {
+      if (gameWon) return;
+      for (let r = 0; r < N; r++) {
+        const c = solution[r];
+        if (state[r][c] !== 2) {
+          history.push(state.map(row => [...row]));
+          state[r][c] = 2;
+          applyAutoX(r, c);
+          playTone(680, 'sine', 0.14);
+          renderBoard();
+          checkWin();
+          return;
+        }
+      }
+    });
+
+    initGame();
+  </script>
+</body>
+</html>
